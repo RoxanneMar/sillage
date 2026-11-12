@@ -1,4 +1,4 @@
-import { BrowserRouter, HashRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, HashRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import RequireRole from './components/RequireRole';
 import { AuthProvider } from './context/AuthContext';
@@ -12,7 +12,9 @@ import PerfumePage from './pages/PerfumePage';
 import ResultsPage from './pages/ResultsPage';
 import SearchPage from './pages/SearchPage';
 
-const Router = import.meta.env.VITE_ROUTER === 'hash' ? HashRouter : BrowserRouter;
+// browser (défaut), hash (hébergement statique) ou memory (page embarquée, ex. démo publiée)
+const ROUTERS = { browser: BrowserRouter, hash: HashRouter, memory: MemoryRouter } as const;
+const Router = ROUTERS[(import.meta.env.VITE_ROUTER as keyof typeof ROUTERS) ?? 'browser'] ?? BrowserRouter;
 
 export default function App() {
   return (

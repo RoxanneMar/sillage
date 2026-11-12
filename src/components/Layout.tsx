@@ -40,7 +40,7 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-sable-200/60 bg-creme/85 backdrop-blur-md">
+      <header className="sticky top-[env(safe-area-inset-top,0px)] z-40 border-b border-sable-200/60 bg-creme/85 backdrop-blur-md">
         <div className="container-s flex h-16 items-center justify-between">
           <Logo />
           <nav className="hidden items-center gap-1 md:flex" aria-label="Navigation principale">
@@ -109,7 +109,7 @@ export default function Layout() {
             <p className="mb-3 font-medium text-brun-700">Informations</p>
             <ul className="space-y-2 text-brun-500">
               <li><Link to="/mentions-legales" className="hover:text-brun-800">Mentions légales</Link></li>
-              <li><a href="mailto:contact@sillage.example" className="hover:text-brun-800">Contact</a></li>
+              <li>Contact : <span className="select-all text-brun-600">contact@sillage.example</span></li>
             </ul>
           </div>
         </div>
