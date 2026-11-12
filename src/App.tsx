@@ -1,0 +1,38 @@
+import { BrowserRouter, HashRouter, Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout';
+import RequireRole from './components/RequireRole';
+import { AuthProvider } from './context/AuthContext';
+import AdminPage from './pages/AdminPage';
+import AdvisorPage from './pages/AdvisorPage';
+import AuthPage from './pages/AuthPage';
+import Landing from './pages/Landing';
+import LegalPage from './pages/LegalPage';
+import NotFound from './pages/NotFound';
+import PerfumePage from './pages/PerfumePage';
+import ResultsPage from './pages/ResultsPage';
+import SearchPage from './pages/SearchPage';
+
+const Router = import.meta.env.VITE_ROUTER === 'hash' ? HashRouter : BrowserRouter;
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Router>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Landing />} />
+            <Route path="recherche" element={<SearchPage />} />
+            <Route path="resultats" element={<ResultsPage />} />
+            <Route path="parfum/:id" element={<PerfumePage />} />
+            <Route path="conseilleres" element={<AuthPage key="signup" initialMode="signup" />} />
+            <Route path="connexion" element={<AuthPage key="signin" initialMode="signin" />} />
+            <Route path="conseillere" element={<RequireRole roles={['advisor', 'admin']}><AdvisorPage /></RequireRole>} />
+            <Route path="admin" element={<RequireRole roles={['admin']}><AdminPage /></RequireRole>} />
+            <Route path="mentions-legales" element={<LegalPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </Router>
+    </AuthProvider>
+  );
+}
