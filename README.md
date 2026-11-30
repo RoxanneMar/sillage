@@ -1,9 +1,12 @@
-# Sillage
+# Accord Perdu
 
-Application web (mobile first) qui aide le grand public à retrouver une alternative actuelle à un parfum arrêté ou reformulé.
-Les recommandations des conseillères en parfumerie passent toujours en premier ; l'IA complète quand la base ne suffit pas.
+*Retrouver les senteurs d'autrefois.*
+
+Application web installable (PWA, mobile d'abord) qui aide le grand public à retrouver une alternative actuelle à un parfum arrêté
+ou reformulé. Les recommandations de conseillères en parfumerie vérifiées passent avant les suggestions de l'IA.
 
 Stack : Vite, React 19, TypeScript, Tailwind CSS 3, React Router, Supabase (Postgres, Auth, RLS, Edge Functions), API Claude pour l'IA.
+Budget de fonctionnement du MVP : 0 € d'hébergement (GitHub Pages + offre gratuite Supabase) + consommation de l'API Claude.
 
 ## Démarrage rapide (mode démo, sans aucun compte)
 
@@ -12,50 +15,64 @@ npm install
 npm run dev
 ```
 
-Sans variables Supabase, l'app démarre en **mode démo** : données fictives dans le navigateur (localStorage), IA simulée par
-un moteur local (lexique émotionnel et comparaison de pyramides olfactives). Comptes de démonstration (mot de passe `demo`) :
+Sans variables Supabase, l'app démarre en **mode démo** : données fictives dans le navigateur, IA simulée par un moteur local,
+activité fictive dans le tableau de bord. Comptes de démonstration (mot de passe `demo`, boutons de connexion rapide sur la page Connexion) :
 
 | Compte | Rôle |
 | --- | --- |
-| `conseillere@sillage.demo` | conseillère |
-| `admin@sillage.demo` | admin |
+| `client@accordperdu.demo` | grand public (historique) |
+| `conseillere@accordperdu.demo` | conseillère validée |
+| `admin@accordperdu.demo` | admin |
 
-Des boutons de connexion rapide sont proposés sur la page de connexion. Le bandeau « Mode démo » permet de tout réinitialiser.
+Une candidature conseillère en attente (Margaux) est prête à être validée dans l'espace admin.
 
 Scénarios à essayer :
-- Par nom : « Cuir d'Automne » (3 recommandations de conseillères) ; « Mimosa d'Hiver » (aucune recommandation validée, l'IA prend le relais) ; « Lait de Riz » (1 conseillère + IA en complément).
-- Par notes : vanille, ambre, bergamote.
-- Par souvenir : « Réconfortant, comme un fauteuil en cuir près d'un feu de cheminée ».
-- Conseillère : proposer une alternative, la voir « En attente ». Admin : la valider, elle apparaît dans les résultats.
+- **Par nom** : « Cuir d'Automne » (3 recommandations), « Mimosa d'Hiver » (aucune recommandation validée : l'IA prend le relais).
+- **Par souvenir** : « Réconfortant, comme un fauteuil en cuir près d'un feu de cheminée ».
+- **Questionnaire guidé** : pour offrir, ambré + gourmand, 50 à 100 €, Sephora.
+- **Résultats** : tri (ressemblance, prix), filtres (budget, enseigne, vérifiées uniquement), partage cadeau.
+- **Compte** : inscription avec consentement, historique, suppression du compte.
+- **Conseillère** : candidature, proposition d'alternative (prix, enseignes), confirmation des alternatives des collègues, modification de fiche.
+- **Admin** : statistiques, validation des conseillères, des contributions et des fiches.
 
-## Passage en production avec Supabase
+## Charte graphique
 
-1. Créer un projet Supabase, puis lier le dossier :
+| Rôle | Couleur |
+| --- | --- |
+| Lime Moss (vérifié, validation, ressemblance) | `#72B01D` |
+| Rosy Copper (bouton principal) | `#D5573B` |
+| Almond Silk (bouton secondaire, fonds) | `#E6CCBE` |
+| Mauve Shadow (texte, zones sombres, logo) | `#6D435A` |
+| Noir / Blanc | `#141012` / `#FFFFFF` |
+
+Titres en Playfair Display, texte en Inter, logo manuscrit (La Belle Aurore). Polices auto-hébergées (`@fontsource`), sans appel à Google Fonts.
+Icônes d'application « Ap » générées dans `public/icons/`.
+
+## Mise en production
+
+### 1. Supabase
+1. Créer un projet Supabase (région Europe, ex. Paris).
+2. Appliquer le schéma puis les données de test :
    ```bash
-   npx supabase login
    npx supabase link --project-ref <ref>
-   ```
-2. Appliquer le schéma (tables, RLS, trigger de profil) puis les données d'exemple :
-   ```bash
    npx supabase db push
    psql "<chaîne de connexion>" -f supabase/seed.sql
    ```
-   (ou coller `supabase/migrations/*.sql` puis `supabase/seed.sql` dans l'éditeur SQL du dashboard).
+   ou coller `supabase/migrations/*.sql` puis `supabase/seed.sql` dans l'éditeur SQL du dashboard.
 3. Déployer la fonction IA et sa clé :
    ```bash
    npx supabase secrets set ANTHROPIC_API_KEY=<votre clé>
    npx supabase functions deploy ai-match
    ```
-4. Créer `.env` à partir de `.env.example` avec `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`, puis `npm run build`.
-5. Auth : dans Authentication > URL configuration, renseigner l'URL du site (lien de confirmation email).
-6. **Devenir admin** : créez votre compte via « Connexion conseillère », puis dans l'éditeur SQL :
+4. Authentication > URL configuration : URL du site `https://<compte>.github.io/<dépôt>/`.
+5. Devenir admin : créer son compte sur le site, puis dans l'éditeur SQL :
    ```sql
-   update public.profiles set role = 'admin'
-   where id = (select id from auth.users where email = 'votre@email.fr');
+   update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'votre@email.fr');
    ```
-   Le rôle ne peut pas être modifié depuis l'application (seule la colonne `display_name` est modifiable par l'utilisateur).
 
-Hébergement statique sans réécriture d'URL : `VITE_ROUTER=hash`.
+### 2. Site (GitHub Pages)
+1. Créer `.env.production` avec `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` (valeurs publiques du projet).
+2. Settings > Pages > Source : **GitHub Actions**. Chaque push sur `main` redéploie le site (`.github/workflows/deploy.yml`).
 
 ## Architecture
 
@@ -64,46 +81,48 @@ src/
   lib/backend/types.ts     Contrat d'accès aux données (Backend)
   lib/backend/supabase.ts  Implémentation Supabase
   lib/backend/demo.ts      Implémentation démo (localStorage), mêmes règles d'accès que la RLS
-  lib/search.ts            Orchestration : conseillères d'abord, IA en complément, repli local si l'IA échoue
-  lib/notes.ts             Référentiel de notes, familles, lexique émotionnel, similarité
-  lib/localEngine.ts       Moteur local (démo / secours), résultats toujours étiquetés « Suggestion IA »
-  data/seed.ts             Données d'exemple (source unique, génère supabase/seed.sql via npm run seed:sql)
-  pages/                   Accueil, recherche, résultats, fiche parfum, auth, espace conseillère, admin
+  lib/search.ts            Recherche : conseillères d'abord, IA en complément, budgets, encodage URL
+  lib/notes.ts             Notes, familles, lexique émotionnel, questionnaire guidé
+  lib/localEngine.ts       Moteur local (démo / secours), toujours étiqueté « Suggestion IA »
+  lib/consent.ts           Mesure d'audience anonyme (refusable)
+  lib/pwa.ts               Service worker et installation
+  data/seed.ts             Base de test : 4 parfums disparus (génère supabase/seed.sql via npm run seed:sql)
 supabase/
-  migrations/              Schéma + RLS
-  functions/ai-match/      Edge function IA (interprétation du souvenir, suggestions)
-  seed.sql                 Données d'exemple générées
+  migrations/              Schéma, fonctions (stats, validation, RGPD) et RLS
+  functions/ai-match/      Edge function IA (souvenir -> notes, suggestions avec prix et enseignes)
+public/                    manifest, service worker, icônes
 ```
 
 ### Règles métier
-- Les résultats affichent 3 à 5 cartes. Les alternatives de conseillères validées sont triées en premier. Si elles sont moins de 3, l'IA complète.
-- Les suggestions IA portent toujours le badge « Suggestion IA » et un avertissement (« Piste à confirmer » quand l'IA se dit incertaine).
-- Les suggestions IA sont enregistrées en base (`source = 'ai'`, `status = 'pending'`) : l'admin peut les relire dans l'onglet « Suggestions IA » et elles peuvent recevoir des retours utile / pas pertinent.
-- Une fiche de parfum disparu créée par une conseillère est elle aussi en attente ; elle est validée en même temps que la contribution associée.
+- 3 à 5 alternatives : d'abord les alternatives vérifiées par des conseillères (les plus proches en premier), puis les suggestions IA dans une section « non vérifiées ».
+- Indice de confiance : nombre de conseillères qui confirment une alternative (cases à cocher dans l'espace conseillère).
+- Une conseillère doit être validée par l'admin avant de contribuer. Ses contributions et ses modifications de fiches sont relues.
+- Une contribution modifiée par son autrice repasse en relecture (trigger SQL).
+- Les suggestions IA sont conservées (`source = 'ai'`, en attente) pour relecture et pour recevoir des retours.
 
-### Écarts par rapport au schéma demandé
-- `discontinued_perfumes` : ajout de `status` et `created_by` (modération des fiches créées par les conseillères).
-- `alternatives` : ajout de `contributor_name` (nom affiché sur la recommandation, la table `profiles` n'étant pas publique) et `uncertain` (incertitude signalée par l'IA). `discontinued_perfume_id` est nullable pour les suggestions IA issues d'une recherche par notes ou souvenir.
-- Vue `feedback_stats` (lecture admin) pour afficher les votes dans la modération.
+### Indicateurs suivis
+Nombre de recherches (par mode, par jour), comptes créés, clics vers les liens marques, taux de retours positifs, parfums disparus
+les plus recherchés : onglet Statistiques de l'admin (fonction SQL `admin_stats`).
 
-### RLS (résumé)
-| Table | Lecture | Écriture |
-| --- | --- | --- |
-| discontinued_perfumes | public si `approved`, auteur, admin | insertion conseillère (`pending`), modification admin |
-| alternatives | public si `approved`, auteur, admin | insertion conseillère (`advisor` + `pending`), validation admin, IA via clé service |
-| profiles | soi-même, admin | `display_name` uniquement |
-| feedback, searches | admin | insertion publique |
+### RGPD
+- Consentement explicite à l'inscription (date enregistrée), page Confidentialité.
+- Suppression du compte par la personne elle-même (`delete_my_account`) : compte, historique et confirmations effacés ; contributions publiées anonymisées.
+- Mesure d'audience anonyme (aucune donnée personnelle), refusable depuis le bandeau.
+- Polices auto-hébergées, pas de traceur tiers.
 
 ### IA
 L'edge function `ai-match` appelle Claude (`claude-opus-5-5`, effort `low`, sorties structurées validées par Zod). Le prompt système impose :
-uniquement des parfums actuellement commercialisés, signaler l'incertitude, ne jamais se présenter comme une conseillère, ne pas inventer d'URL.
-En cas d'erreur, le front bascule sur le moteur local et l'indique à l'utilisateur.
+uniquement des parfums actuellement commercialisés, signaler l'incertitude, prix et enseignes indicatifs, ne jamais se présenter comme
+une conseillère, ne pas inventer d'URL. En cas d'erreur, le site bascule sur le moteur local et l'indique.
 
 ### Version Pro (prévue, non développée)
-Le contrat `Backend` et l'enum `app_role` sont prévus pour l'extension : ajouter un rôle (ex. `pro`) et des méthodes dédiées
-(historique client, fiches argumentaires) sans toucher au parcours grand public.
+Le contrat `Backend` et l'enum `app_role` sont prévus pour l'extension : rôle boutique, filtrage par stock, fiches argumentaires,
+mode présentation client, statistiques boutique, sans toucher au parcours grand public.
 
-## À faire avant un lancement public
-- Remplacer les marques et liens fictifs (`example.com`) par de vraies données.
-- Limiter le débit de l'edge function et des insertions `feedback` / `searches` (anti-abus).
-- Compléter les mentions légales.
+## Hors périmètre du MVP
+Application native, version Pro payante, paiement, abonnement et affiliation, fonctions communautaires, vente d'insights, gestion des stocks.
+
+## À faire avant l'ouverture aux testeurs
+- Remplacer les 4 parfums fictifs par de vrais parfums disparus (via l'espace conseillère) et vérifier régulièrement que les alternatives sont toujours en vente.
+- Compléter les mentions légales (éditeur, hébergeur).
+- Limiter le débit de l'edge function et des insertions anonymes (anti-abus).

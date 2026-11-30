@@ -220,3 +220,17 @@ export function joinFr(items: string[]) {
   if (items.length <= 1) return items.join('');
   return `${items.slice(0, -1).join(', ')} et ${items[items.length - 1]}`;
 }
+
+// Familles proposées dans le questionnaire guidé, avec leurs notes représentatives.
+export const GUIDED_FAMILIES: { id: string; label: string; hint: string; notes: string[]; family: Family }[] = [
+  { id: 'boise', label: 'Boisé', hint: 'cèdre, santal, vétiver', notes: ['cèdre', 'santal', 'vétiver'], family: 'boisé' },
+  { id: 'ambre', label: 'Ambré, oriental', hint: 'ambre, vanille, encens', notes: ['ambre', 'vanille', 'benjoin'], family: 'ambré' },
+  { id: 'cuir', label: 'Cuir, fumé', hint: 'cuir, tabac, bois brûlé', notes: ['cuir', 'bouleau fumé', 'tabac'], family: 'cuir' },
+  { id: 'floral', label: 'Floral', hint: 'rose, jasmin, muguet', notes: ['rose', 'jasmin', 'muguet'], family: 'floral' },
+  { id: 'poudre', label: 'Poudré', hint: 'iris, violette, héliotrope', notes: ['iris', 'violette', 'héliotrope'], family: 'poudré' },
+  { id: 'gourmand', label: 'Gourmand', hint: 'vanille, tonka, amande', notes: ['vanille', 'fève tonka', 'amande'], family: 'gourmand' },
+  { id: 'frais', label: 'Frais, hespéridé', hint: 'bergamote, citron, néroli', notes: ['bergamote', 'citron', 'néroli'], family: 'agrume' },
+  { id: 'epice', label: 'Épicé', hint: 'cannelle, poivre, cardamome', notes: ['cannelle', 'poivre noir', 'cardamome'], family: 'épicé' },
+  { id: 'musque', label: 'Musqué, propre', hint: 'musc blanc, linge propre', notes: ['musc blanc', 'ambrette', 'musc'], family: 'musqué' },
+  { id: 'vert', label: 'Vert, nature', hint: 'figuier, thé, galbanum', notes: ['feuille de figuier', 'thé vert', 'galbanum'], family: 'vert' },
+];

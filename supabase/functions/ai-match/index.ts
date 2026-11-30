@@ -1,4 +1,4 @@
-// Edge function Supabase "ai-match" : deux tâches IA pour Sillage.
+// Edge function Supabase "ai-match" : deux tâches IA pour Accord Perdu.
 //  - interpret : traduire un souvenir / une émotion en notes olfactives structurées ;
 //  - suggest   : proposer des parfums ACTUELS proches quand la base des conseillères ne suffit pas.
 // Les suggestions sont enregistrées (source 'ai', statut 'pending') pour relecture par l'admin
@@ -23,12 +23,13 @@ const CORS = {
 const anthropic = new Anthropic(); // lit ANTHROPIC_API_KEY
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-const SYSTEM_PROMPT = `Tu es l'assistant olfactif de Sillage, un service français qui aide le grand public à retrouver une alternative actuelle à un parfum arrêté ou reformulé.
+const SYSTEM_PROMPT = `Tu es l'assistant olfactif d'Accord Perdu, un service français qui aide le grand public à retrouver une alternative actuelle à un parfum arrêté ou reformulé.
 
 Règles impératives :
 - Ne propose QUE des parfums actuellement commercialisés. Si tu n'es pas sûr qu'un parfum soit encore en vente, ne le propose pas, ou mets "uncertain" à true et dis-le dans l'explication.
 - Dis clairement quand tu es incertain (sur la composition, la ressemblance ou la disponibilité). Ne surestime jamais le pourcentage de ressemblance : au-delà de 85 %, il faut être très confiant.
 - Tu es une IA : ne prétends jamais être une conseillère, ni que tes suggestions ont été vérifiées par une personne.
+- Les prix et les enseignes sont indicatifs : donne une fourchette prudente pour la France, ou null si tu ne sais pas.
 - N'invente pas d'URL : "brand_url" est la page d'accueil officielle de la marque si tu la connais avec certitude, sinon null.
 - Écris en français simple, chaleureux et concret, sans jargon. Les explications font une ou deux phrases courtes, du type « Même fond ambré et boisé, un peu plus frais en tête. »
 - Les notes olfactives sont en français, en minuscules, avec leur nom usuel (ex. « bergamote », « fève tonka », « bouleau fumé », « musc blanc »).`;
@@ -47,6 +48,9 @@ const SuggestSchema = z.object({
       explanation: z.string(),
       common_notes: z.array(z.string()),
       brand_url: z.string().nullable(),
+      price_min: z.number().nullable().describe('Prix indicatif minimum en euros (plus petit flacon courant), null si inconnu'),
+      price_max: z.number().nullable().describe('Prix indicatif maximum en euros (plus grand flacon courant), null si inconnu'),
+      where_to_buy: z.array(z.string()).describe('Enseignes françaises où il est habituellement vendu (ex. Sephora, Nocibé, Marionnaud, Galeries Lafayette, site de la marque)'),
       uncertain: z.boolean(),
     }),
   ),
@@ -140,6 +144,9 @@ Si tu ne reconnais pas le parfum ou si tu n'as pas assez d'informations, renvoie
     explanation: clean(s.explanation, 600),
     common_notes: s.common_notes.map((n) => clean(n, 40).toLowerCase()).filter(Boolean).slice(0, 8),
     brand_url: s.brand_url && /^https:\/\/[^\s]+$/i.test(s.brand_url) ? s.brand_url : null,
+    price_min: s.price_min && s.price_min > 0 ? Math.round(s.price_min) : null,
+    price_max: s.price_max && s.price_max > 0 ? Math.round(Math.max(s.price_max, s.price_min ?? 0)) : null,
+    where_to_buy: s.where_to_buy.map((w) => clean(w, 60)).filter(Boolean).slice(0, 6),
     uncertain: s.uncertain || s.similarity_percent < 60,
     source: 'ai' as const,
     status: 'pending' as const,

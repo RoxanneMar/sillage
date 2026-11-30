@@ -1,8 +1,9 @@
-// Orchestration de la recherche : les recommandations des conseillères passent TOUJOURS avant l'IA.
+// Orchestration de la recherche : les recommandations des conseillères passent avant l'IA.
 import { backend } from './backend';
+import { statsAllowed } from './consent';
 import { suggestLocally } from './localEngine';
-import { canonicalNote, interpretLocally, noteSimilarity, stripAccents } from './notes';
-import type { Alternative, DiscontinuedPerfume, ResultItem, SearchContext, SearchQuery, SearchResult } from './types';
+import { canonicalNote, GUIDED_FAMILIES, interpretLocally, noteSimilarity, stripAccents } from './notes';
+import type { Alternative, Budget, DiscontinuedPerfume, ResultItem, SearchContext, SearchQuery, SearchResult } from './types';
 
 const MAX_RESULTS = 5;
 /** En dessous de ce nombre de recommandations conseillères, l'IA complète. */
@@ -23,13 +24,7 @@ export function findPerfumeByName(perfumes: DiscontinuedPerfume[], text: string)
 
 const key = (a: Pick<Alternative, 'name' | 'brand'>) => `${a.name}|${a.brand}`.toLowerCase();
 
-function rankAdvisorFirst(items: ResultItem[]) {
-  // Conseillères d'abord, puis suggestions IA validées ; à l'intérieur, par ressemblance.
-  return items.sort((a, b) => {
-    if (a.alternative.source !== b.alternative.source) return a.alternative.source === 'advisor' ? -1 : 1;
-    return b.alternative.similarity_percent - a.alternative.similarity_percent;
-  });
-}
+const bySimilarity = (a: ResultItem, b: ResultItem) => b.alternative.similarity_percent - a.alternative.similarity_percent;
 
 async function completeWithAi(
   items: ResultItem[],
@@ -37,14 +32,13 @@ async function completeWithAi(
 ): Promise<{ items: ResultItem[]; aiUsed: boolean; aiNotice: string | null }> {
   const advisorCount = items.filter((i) => i.alternative.source === 'advisor').length;
   if (advisorCount >= MIN_ADVISOR || items.length >= MAX_RESULTS) return { items, aiUsed: false, aiNotice: null };
-  const count = Math.max(2, MAX_RESULTS - 1 - items.length);
   const req = {
     perfume: opts.perfume,
     freeName: opts.freeName,
     notes: opts.notes,
     context: opts.context,
     exclude: items.map((i) => ({ name: i.alternative.name, brand: i.alternative.brand })),
-    count,
+    count: Math.max(2, MAX_RESULTS - 1 - items.length),
   };
   let suggestions: Alternative[] = [];
   let aiNotice: string | null = null;
@@ -53,24 +47,43 @@ async function completeWithAi(
   } catch (e) {
     console.warn('IA indisponible, repli sur le moteur local', e);
     suggestions = suggestLocally(req);
-    aiNotice = "Notre IA est momentanément indisponible : ces suggestions sont calculées à partir des notes olfactives.";
+    aiNotice = 'Notre IA est momentanément indisponible : ces suggestions sont calculées à partir des notes olfactives.';
   }
   const seen = new Set(items.map((i) => key(i.alternative)));
   const extra = suggestions.filter((s) => !seen.has(key(s))).map((alternative) => ({ alternative, target: opts.perfume }));
   return { items: [...items, ...extra].slice(0, MAX_RESULTS), aiUsed: extra.length > 0, aiNotice };
 }
 
+export function guidedNotes(q: Extract<SearchQuery, { mode: 'guided' }>) {
+  const fromFamilies = q.families.flatMap((id) => GUIDED_FAMILIES.find((f) => f.id === id)?.notes ?? []);
+  // Les notes choisies à la main comptent davantage : elles passent en premier.
+  return [...new Set([...q.notes, ...fromFamilies])];
+}
+
+export function describeQuery(q: SearchQuery): string {
+  if (q.mode === 'name') return q.text;
+  if (q.mode === 'memory') return `« ${q.text.length > 60 ? `${q.text.slice(0, 57)}…` : q.text} »`;
+  const fam = q.families.map((id) => GUIDED_FAMILIES.find((f) => f.id === id)?.label).filter(Boolean);
+  return `Questionnaire : ${[...fam, ...q.notes].slice(0, 4).join(', ') || 'mes préférences'}`;
+}
+
 export async function runSearch(query: SearchQuery): Promise<SearchResult> {
   const perfumes = await backend.listPerfumes();
-  const logText = query.mode === 'notes' ? query.notes.join(', ') : query.text;
-  backend.logSearch(query.mode, logText).catch(() => undefined);
+  const log = (perfumeId: string | null) => {
+    if (!statsAllowed()) return;
+    const text = query.mode === 'guided' ? guidedNotes(query).join(', ') : query.text;
+    backend.logSearch(query.mode, text, perfumeId).catch(() => undefined);
+  };
 
   if (query.mode === 'name') {
     const perfume = (query.perfumeId && perfumes.find((p) => p.id === query.perfumeId)) || findPerfumeByName(perfumes, query.text);
+    log(perfume?.id ?? null);
     if (perfume) {
       const alts = await backend.listApprovedAlternatives([perfume.id]);
-      const items = rankAdvisorFirst(alts.map((alternative) => ({ alternative, target: perfume }))).slice(0, MAX_RESULTS);
-      const done = await completeWithAi(items, { perfume, notes: allNotes(perfume), context: null });
+      const items = alts.map((alternative) => ({ alternative, target: perfume }));
+      const advisor = items.filter((i) => i.alternative.source === 'advisor').sort(bySimilarity);
+      const aiValidated = items.filter((i) => i.alternative.source === 'ai').sort(bySimilarity);
+      const done = await completeWithAi([...advisor, ...aiValidated].slice(0, MAX_RESULTS), { perfume, notes: allNotes(perfume), context: null });
       return { query, matchedPerfume: perfume, interpretedNotes: [], interpretationSummary: null, ...done };
     }
     // Parfum absent de la base : l'IA tente sa chance à partir du nom seul.
@@ -78,14 +91,14 @@ export async function runSearch(query: SearchQuery): Promise<SearchResult> {
     return { query, matchedPerfume: null, interpretedNotes: [], interpretationSummary: null, ...done };
   }
 
+  log(null);
   let notes: string[] = [];
   let summary: string | null = null;
   let interpretNotice: string | null = null;
-  let context: SearchContext = null;
-  if (query.mode === 'notes') {
-    notes = query.notes;
+  const context: SearchContext = query.context;
+  if (query.mode === 'guided') {
+    notes = guidedNotes(query);
   } else {
-    context = query.context;
     try {
       const r = await backend.aiInterpret(query.text);
       notes = [...new Set(r.notes.map(canonicalNote))];
@@ -95,7 +108,7 @@ export async function runSearch(query: SearchQuery): Promise<SearchResult> {
       const r = interpretLocally(query.text);
       notes = r.notes;
       summary = r.summary;
-      interpretNotice = "Notre IA est momentanément indisponible : votre souvenir a été traduit avec notre lexique olfactif.";
+      interpretNotice = 'Notre IA est momentanément indisponible : votre souvenir a été traduit avec notre lexique olfactif.';
     }
   }
 
@@ -104,13 +117,12 @@ export async function runSearch(query: SearchQuery): Promise<SearchResult> {
   }
 
   // Parfums disparus les plus proches des notes, puis leurs alternatives validées.
-  const ranked = perfumes
+  const scored = perfumes
     .map((p) => ({ p, score: noteSimilarity(notes, allNotes(p)) }))
     .filter((x) => x.score >= 0.34)
     .sort((a, b) => b.score - a.score);
-  // On ne garde que les parfums vraiment proches du meilleur résultat.
-  const best = ranked[0]?.score ?? 0;
-  ranked.splice(0, ranked.length, ...ranked.filter((x) => x.score >= best * 0.7).slice(0, 4));
+  const best = scored[0]?.score ?? 0;
+  const ranked = scored.filter((x) => x.score >= best * 0.7).slice(0, 4);
   const byId = new Map(ranked.map((r) => [r.p.id, r]));
   const alts = ranked.length ? await backend.listApprovedAlternatives(ranked.map((r) => r.p.id)) : [];
   const seen = new Set<string>();
@@ -133,12 +145,36 @@ export async function runSearch(query: SearchQuery): Promise<SearchResult> {
   return {
     query,
     matchedPerfume: null,
-    interpretedNotes: query.mode === 'memory' ? notes : [],
+    interpretedNotes: notes,
     interpretationSummary: summary,
     items: done.items,
     aiUsed: done.aiUsed,
     aiNotice: interpretNotice ?? done.aiNotice,
   };
+}
+
+// --- Budget ---
+export const BUDGETS: { id: Exclude<Budget, null>; label: string; max: number; min: number }[] = [
+  { id: 'lt50', label: 'Moins de 50 €', min: 0, max: 50 },
+  { id: '50-100', label: '50 à 100 €', min: 50, max: 100 },
+  { id: '100-150', label: '100 à 150 €', min: 100, max: 150 },
+  { id: 'gt150', label: 'Plus de 150 €', min: 150, max: Infinity },
+];
+
+export function fitsBudget(a: Alternative, budget: Budget) {
+  if (!budget) return true;
+  const b = BUDGETS.find((x) => x.id === budget)!;
+  if (a.price_min === null && a.price_max === null) return true;
+  const lo = a.price_min ?? a.price_max!;
+  const hi = a.price_max ?? a.price_min!;
+  return lo <= b.max && hi >= b.min;
+}
+
+export function formatPrice(a: Pick<Alternative, 'price_min' | 'price_max'>) {
+  const f = (n: number) => `${Math.round(n)} €`;
+  if (a.price_min !== null && a.price_max !== null && a.price_min !== a.price_max) return `${Math.round(a.price_min)} à ${f(a.price_max)}`;
+  const v = a.price_min ?? a.price_max;
+  return v === null ? null : `env. ${f(v)}`;
 }
 
 // --- Encodage de la recherche dans l'URL (partageable) ---
@@ -147,21 +183,36 @@ export function queryToParams(q: SearchQuery): URLSearchParams {
   if (q.mode === 'name') {
     p.set('q', q.text);
     if (q.perfumeId) p.set('id', q.perfumeId);
-  } else if (q.mode === 'notes') p.set('notes', q.notes.join(','));
-  else {
+  } else if (q.mode === 'memory') {
     p.set('q', q.text);
     if (q.context) p.set('pour', q.context === 'gift' ? 'offrir' : 'moi');
+  } else {
+    if (q.families.length) p.set('familles', q.families.join(','));
+    if (q.notes.length) p.set('notes', q.notes.join(','));
+    if (q.context) p.set('pour', q.context === 'gift' ? 'offrir' : 'moi');
+    if (q.budget) p.set('budget', q.budget);
+    if (q.retailers.length) p.set('enseignes', q.retailers.join(','));
   }
   return p;
 }
 
+const list = (v: string | null) => (v ? v.split(',').filter(Boolean) : []);
+const ctx = (v: string | null): SearchContext => (v === 'offrir' ? 'gift' : v === 'moi' ? 'self' : null);
+
 export function paramsToQuery(p: URLSearchParams): SearchQuery | null {
   const mode = p.get('mode');
   if (mode === 'name' && p.get('q')) return { mode, text: p.get('q')!, perfumeId: p.get('id') ?? undefined };
-  if (mode === 'notes' && p.get('notes')) return { mode, notes: p.get('notes')!.split(',').filter(Boolean) };
-  if (mode === 'memory' && p.get('q')) {
-    const pour = p.get('pour');
-    return { mode, text: p.get('q')!, context: pour === 'offrir' ? 'gift' : pour === 'moi' ? 'self' : null };
+  if (mode === 'memory' && p.get('q')) return { mode, text: p.get('q')!, context: ctx(p.get('pour')) };
+  if (mode === 'guided' && (p.get('familles') || p.get('notes'))) {
+    const budget = p.get('budget') as Budget;
+    return {
+      mode,
+      families: list(p.get('familles')),
+      notes: list(p.get('notes')),
+      context: ctx(p.get('pour')),
+      budget: BUDGETS.some((b) => b.id === budget) ? budget : null,
+      retailers: list(p.get('enseignes')),
+    };
   }
   return null;
 }

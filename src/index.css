@@ -4,24 +4,30 @@
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
-  body { @apply bg-creme text-brun-700 font-sans antialiased; }
-  h1, h2, h3, .font-display { @apply font-serif text-brun-800; letter-spacing: -0.01em; }
-  ::selection { background: #F0D3CC; color: #2B1E17; }
-  :focus-visible { outline: 2px solid #B97F3A; outline-offset: 3px; border-radius: 10px; }
+  body { @apply bg-lin text-mauve-700 font-sans antialiased; }
+  h1, h2, h3, .font-display { @apply font-serif text-mauve-800; letter-spacing: -0.01em; text-wrap: balance; }
+  ::selection { background: #E6CCBE; color: #22131C; }
+  :focus-visible { outline: 2px solid #D5573B; outline-offset: 3px; border-radius: 10px; }
 }
 
 @layer components {
   .container-s { @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-[15px] font-medium transition duration-300 ease-out disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-brun-700 text-creme-50 shadow-doux hover:-translate-y-0.5 hover:bg-brun-800 hover:shadow-flotte active:translate-y-0; }
-  .btn-ambre { @apply btn bg-ambre-500 text-white shadow-doux hover:-translate-y-0.5 hover:bg-ambre-600 hover:shadow-flotte active:translate-y-0; }
-  .btn-ghost { @apply btn border border-sable-300 bg-white/60 text-brun-700 hover:border-ambre-400 hover:bg-white; }
+  /* Bouton principal de la charte : Rosy Copper */
+  .btn-primary { @apply btn bg-cuivre-500 text-white shadow-doux hover:-translate-y-0.5 hover:bg-cuivre-600 hover:shadow-flotte active:translate-y-0; }
+  /* Bouton secondaire de la charte : Almond Silk */
+  .btn-secondary { @apply btn bg-amande-300 text-mauve-800 hover:-translate-y-0.5 hover:bg-amande-400/70 active:translate-y-0; }
+  .btn-dark { @apply btn bg-mauve-500 text-white shadow-doux hover:-translate-y-0.5 hover:bg-mauve-600 active:translate-y-0; }
+  .btn-ghost { @apply btn border border-amande-300 bg-white/70 text-mauve-700 hover:border-cuivre-400 hover:bg-white; }
   .btn-sm { @apply px-4 py-2 text-sm; }
-  .card { @apply rounded-3xl border border-sable-200/70 bg-white/70 shadow-doux backdrop-blur-sm; }
-  .input { @apply w-full rounded-2xl border border-sable-300 bg-white px-4 py-3 text-[15px] text-brun-700 placeholder:text-brun-400/70 transition focus:border-ambre-400 focus:outline-none focus:ring-4 focus:ring-ambre-300/25; }
-  .label { @apply mb-1.5 block text-sm font-medium text-brun-600; }
-  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.18em] text-ambre-600; }
-  .tag { @apply inline-flex items-center rounded-full border border-sable-300 bg-white/70 px-3 py-1 text-[13px] text-brun-600; }
+  .card { @apply rounded-3xl border border-amande-200 bg-white/80 shadow-doux; }
+  .input { @apply w-full rounded-2xl border border-amande-300 bg-white px-4 py-3 text-[15px] text-mauve-800 placeholder:text-mauve-400/70 transition focus:border-cuivre-400 focus:outline-none focus:ring-4 focus:ring-cuivre-300/25; }
+  .label { @apply mb-1.5 block text-sm font-medium text-mauve-600; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.18em] text-cuivre-600; }
+  .tag { @apply inline-flex items-center rounded-full border border-amande-300 bg-white/80 px-3 py-1 text-[13px] text-mauve-600; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition duration-200; }
+  .chip-off { @apply border-amande-300 bg-white text-mauve-600 hover:border-cuivre-300; }
+  .chip-on { @apply border-mauve-500 bg-mauve-500 text-white shadow-doux; }
 }
 
 @media (prefers-reduced-motion: reduce) {

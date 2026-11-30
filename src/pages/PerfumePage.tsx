@@ -22,7 +22,7 @@ export default function PerfumePage() {
       .catch(() => setAlts([]));
   }, [id]);
 
-  if (perfume === undefined) return <div className="container-s py-24 text-center text-brun-400">Chargement…</div>;
+  if (perfume === undefined) return <div className="container-s py-24 text-center text-mauve-400">Chargement…</div>;
   if (perfume === null)
     return (
       <div className="container-s py-24 text-center">
@@ -46,17 +46,17 @@ export default function PerfumePage() {
         <div className="animate-apparition">
           <p className="eyebrow">{perfume.year_discontinued ? `Arrêté en ${perfume.year_discontinued}` : 'Reformulé ou arrêté (date inconnue)'}</p>
           <h1 className="mt-3 text-5xl font-medium leading-tight">{perfume.name}</h1>
-          <p className="mt-1 text-lg text-brun-500">{perfume.brand}</p>
-          {perfume.status === 'pending' && <p className="mt-3 inline-block rounded-full bg-ambre-300/25 px-3 py-1 text-xs text-ambre-700">Fiche en attente de validation</p>}
-          <p className="mt-6 text-lg leading-relaxed text-brun-600">{perfume.description}</p>
+          <p className="mt-1 text-lg text-mauve-500">{perfume.brand}</p>
+          {perfume.status === 'pending' && <p className="mt-3 inline-block rounded-full bg-cuivre-300/25 px-3 py-1 text-xs text-cuivre-700">Fiche en attente de validation</p>}
+          <p className="mt-6 text-lg leading-relaxed text-mauve-600">{perfume.description}</p>
 
           <h2 className="mt-10 text-2xl font-medium">Pyramide olfactive</h2>
-          <dl className="mt-4 divide-y divide-sable-200 rounded-3xl border border-sable-200 bg-white/60">
+          <dl className="mt-4 divide-y divide-amande-200 rounded-3xl border border-amande-200 bg-white/60">
             {pyramid.map(([tier, notes]) => (
               <div key={tier} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center">
-                <dt className="w-36 shrink-0 text-sm font-medium text-brun-500">{TIER_LABEL[tier]}</dt>
+                <dt className="w-36 shrink-0 text-sm font-medium text-mauve-500">{TIER_LABEL[tier]}</dt>
                 <dd className="flex flex-wrap gap-1.5">
-                  {notes.length ? notes.map((n) => <span key={n} className="tag">{n}</span>) : <span className="text-sm text-brun-400">Non renseignées</span>}
+                  {notes.length ? notes.map((n) => <span key={n} className="tag">{n}</span>) : <span className="text-sm text-mauve-400">Non renseignées</span>}
                 </dd>
               </div>
             ))}
@@ -78,14 +78,14 @@ export default function PerfumePage() {
                 <SimilarityRing value={a.similarity_percent} size={56} />
                 <div className="min-w-0">
                   <ProvenanceBadge source={a.source} />
-                  <p className="mt-2 font-serif text-xl font-medium text-brun-800">{a.name}</p>
-                  <p className="text-sm text-brun-500">{a.brand}</p>
+                  <p className="mt-2 font-serif text-xl font-medium text-mauve-800">{a.name}</p>
+                  <p className="text-sm text-mauve-500">{a.brand}</p>
                 </div>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-4 text-brun-500">Aucune alternative validée pour l'instant. Lancez une recherche : l'IA vous proposera des pistes en attendant l'avis d'une conseillère.</p>
+          <p className="mt-4 text-mauve-500">Aucune alternative validée pour l'instant. Lancez une recherche : l'IA vous proposera des pistes en attendant l'avis d'une conseillère.</p>
         )}
       </section>
     </div>

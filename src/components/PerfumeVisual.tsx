@@ -42,7 +42,7 @@ export default function PerfumeVisual({
   return (
     <div
       className={`relative flex h-full w-full items-center justify-center overflow-hidden ${className}`}
-      style={{ background: `radial-gradient(120% 90% at 30% 20%, ${c2}33 0%, transparent 60%), linear-gradient(160deg, #FBF7F1 0%, ${c1}38 100%)` }}
+      style={{ background: `radial-gradient(120% 90% at 30% 20%, ${c2}33 0%, transparent 60%), linear-gradient(160deg, #FBF6F2 0%, ${c1}38 100%)` }}
       role="img"
       aria-label={`Illustration du flacon ${name}`}
     >
@@ -58,8 +58,8 @@ export default function PerfumeVisual({
           </linearGradient>
         </defs>
         {/* bouchon */}
-        <rect x="47" y="8" width="26" height="22" rx={shape === 'round' ? 11 : 4} fill="#3B2A20" />
-        <rect x="53" y="28" width="14" height="10" rx="2" fill="#C4A57E" />
+        <rect x="47" y="8" width="26" height="22" rx={shape === 'round' ? 11 : 4} fill="#331E2A" />
+        <rect x="53" y="28" width="14" height="10" rx="2" fill="#D5573B" />
         {/* flacon */}
         {shape === 'round' && <circle cx="60" cy="92" r="46" fill={`url(#j${gid})`} />}
         {shape === 'square' && <rect x="18" y="40" width="84" height="100" rx="18" fill={`url(#j${gid})`} />}
@@ -69,9 +69,9 @@ export default function PerfumeVisual({
         {shape === 'square' && <rect x="18" y="40" width="84" height="100" rx="18" fill={`url(#g${gid})`} />}
         {shape === 'tall' && <rect x="28" y="38" width="64" height="106" rx="26" fill={`url(#g${gid})`} />}
         {/* étiquette */}
-        <rect x="38" y="84" width="44" height="20" rx="3" fill="#FDFBF7" opacity="0.88" />
-        <rect x="45" y="91" width="30" height="2" rx="1" fill="#3B2A20" opacity="0.5" />
-        <rect x="50" y="96" width="20" height="1.6" rx="0.8" fill="#3B2A20" opacity="0.3" />
+        <rect x="38" y="84" width="44" height="20" rx="3" fill="#FFFDFB" opacity="0.88" />
+        <rect x="45" y="91" width="30" height="2" rx="1" fill="#331E2A" opacity="0.5" />
+        <rect x="50" y="96" width="20" height="1.6" rx="0.8" fill="#331E2A" opacity="0.3" />
       </svg>
     </div>
   );

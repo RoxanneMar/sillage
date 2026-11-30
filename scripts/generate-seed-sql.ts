@@ -11,7 +11,7 @@ const q = (v: unknown): string => {
 };
 
 const lines: string[] = [
-  '-- Données d\'exemple FICTIVES (généré par scripts/generate-seed-sql.ts, ne pas modifier à la main)',
+  '-- Données de test FICTIVES (Accord Perdu) (généré par scripts/generate-seed-sql.ts, ne pas modifier à la main)',
   'begin;',
   '',
   'insert into public.discontinued_perfumes (id, name, brand, year_discontinued, description, notes_top, notes_heart, notes_base, image_url, status) values',
@@ -19,9 +19,9 @@ const lines: string[] = [
     `  (${[p.id, p.name, p.brand, p.year_discontinued, p.description, p.notes_top, p.notes_heart, p.notes_base, p.image_url].map(q).join(', ')}, '${p.status}')`,
   ).join(',\n') + '\non conflict (id) do nothing;',
   '',
-  'insert into public.alternatives (id, discontinued_perfume_id, name, brand, similarity_percent, explanation, common_notes, brand_url, image_url, source, status, contributor_name, created_at) values',
+  'insert into public.alternatives (id, discontinued_perfume_id, name, brand, similarity_percent, explanation, common_notes, brand_url, image_url, price_min, price_max, where_to_buy, endorsement_count, source, status, contributor_name, created_at) values',
   SEED_ALTERNATIVES.map((a) =>
-    `  (${[a.id, a.discontinued_perfume_id, a.name, a.brand, a.similarity_percent, a.explanation, a.common_notes, a.brand_url, a.image_url].map(q).join(', ')}, '${a.source}', '${a.status}', ${q(a.contributor_name)}, ${q(a.created_at)})`,
+    `  (${[a.id, a.discontinued_perfume_id, a.name, a.brand, a.similarity_percent, a.explanation, a.common_notes, a.brand_url, a.image_url, a.price_min, a.price_max, a.where_to_buy, a.endorsement_count].map(q).join(', ')}, '${a.source}', '${a.status}', ${q(a.contributor_name)}, ${q(a.created_at)})`,
   ).join(',\n') + '\non conflict (id) do nothing;',
   '',
   'commit;',

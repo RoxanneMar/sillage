@@ -1,5 +1,5 @@
 {
-  "name": "sillage",
+  "name": "accord-perdu",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -11,6 +11,9 @@
     "seed:sql": "node scripts/generate-seed-sql.ts"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/la-belle-aurore": "^5.3.0",
+    "@fontsource/playfair-display": "^5.3.0",
     "@supabase/supabase-js": "^2.119.0",
     "lucide-react": "^1.72.0",
     "react": "^19.1.0",
